@@ -11,3 +11,4 @@ figures/*
 !figures/.gitkeep
 __pycache__/
 .env
+.idea/

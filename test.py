@@ -66,7 +66,7 @@ def main():
             times = {}
             with timed(times, "total"):
                 r = search(e["query"], max(args.k), times)
-            m = score_query(r, e["relevant"], e["relevant"] + e.get("irrelevant", []), args.k)
+            m = score_query(r, e["relevant"], e.get("irrelevant", []), args.k)
             raw.append({"id": e["id"], "query": e["query"], "metrics": m,
                         "ms": {k: v * 1000 for k, v in times.items()}, "retrieved": r})
         mean = {k: round(sum(x["metrics"][k] for x in raw) / len(raw), 4) for k in raw[0]["metrics"]}

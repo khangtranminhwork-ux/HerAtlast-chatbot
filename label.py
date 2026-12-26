@@ -44,14 +44,9 @@ def pool(run_name, limit, depth):
         w.writerows(rows)
     print(f"{len(rows)} rows in {POOL}")
 
-def merge(spans):
-    out = []
-    for doc, a, b in sorted(spans):
-        if out and out[-1]["doc"] == doc and a < out[-1]["end"]:
-            out[-1]["end"] = max(out[-1]["end"], b)
-        else:
-            out.append({"doc": doc, "start": a, "end": b})
-    return out
+def spans(items):
+    """Keep every labelled chunk as it is; metrics.py handles overlaps."""
+    return [{"doc": d, "start": a, "end": b} for d, a, b in sorted(set(items))]
 
 def import_labels():
     by_id = {}
@@ -61,8 +56,8 @@ def import_labels():
             continue
         e = by_id.setdefault(r["id"], {"id": r["id"], "query": r["query"], "1": [], "0": []})
         e[label].append((r["doc"], int(r["start"]), int(r["end"])))
-    out = [{"id": e["id"], "query": e["query"], "relevant": merge(e["1"]),
-            "irrelevant": merge(e["0"])} for e in by_id.values()]
+    out = [{"id": e["id"], "query": e["query"], "relevant": spans(e["1"]),
+            "irrelevant": spans(e["0"])} for e in by_id.values()]
     write_jsonl(DATA / "eval" / "qrels.jsonl", out)
     print(f"{len(out)} queries labelled, {sum(not e['relevant'] for e in out)} with no answer in pool")
 

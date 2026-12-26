@@ -1,0 +1,4 @@
+{"id": "smoke0", "query": "Trẻ chậm mọc răng, hay ra mồ hôi trộm là bệnh gì?", "relevant": [{"doc": "Còi xương", "start": 0, "end": 10000000}]}
+{"id": "smoke1", "query": "Tôi đã mổ đẻ, lần này thai làm tổ ở sẹo mổ cũ thì điều trị thế nào?", "relevant": [{"doc": "Chửa ở vết mổ", "start": 0, "end": 10000000}]}
+{"id": "smoke2", "query": "Bé gái 7 tuổi ngực đã phát triển, có phải dậy thì sớm không?", "relevant": [{"doc": "Dậy thì sớm ở nữ", "start": 0, "end": 10000000}]}
+{"id": "smoke3", "query": "Đang mang thai có dễ bị biến chứng khi mắc cúm không?", "relevant": [{"doc": "Cúm", "start": 0, "end": 10000000}]}

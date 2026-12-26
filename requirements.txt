@@ -1,0 +1,4 @@
+matplotlib
+numpy
+scikit-learn            # raptor
+sentence-transformers   # brings torch and transformers; install a CUDA torch for GPU

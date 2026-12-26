@@ -1,0 +1,13 @@
+# data and generated files stay out of git
+data/**
+!data/**/
+!data/**/.gitkeep
+!data/eval/smoke.jsonl
+artifacts/*
+results/*
+figures/*
+!artifacts/.gitkeep
+!results/.gitkeep
+!figures/.gitkeep
+__pycache__/
+.env

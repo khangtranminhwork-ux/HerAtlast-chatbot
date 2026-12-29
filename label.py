@@ -20,14 +20,17 @@ def read_pool():
         f.seek(0)
         return list(csv.DictReader(f, delimiter=delimiter))
 
-def pool(run_name, limit, depth, start=0):
+def pool(run_name, limit, depth, start=0, only=None):
     manifest = read_json(ARTIFACTS / run_name / "manifest.json")
     if not manifest:
         raise SystemExit(f"No such run: {run_name}")
     queries = read_jsonl(DATA / "eval" / "queries.jsonl")[start:limit]
     rows = read_pool()  # keep labels already entered
     seen = {(r["id"], r["doc"], int(r["start"]), int(r["end"])) for r in rows}
-    for entry in manifest.values():
+    missing = [n for n in only or [] if n not in manifest]
+    if missing:
+        raise SystemExit(f"Not built in {run_name}: {missing}")
+    for entry in [manifest[n] for n in only or manifest]:
         run.free_models()
         ranked = run.retrieve(run_name, entry["spec"], entry["built"],
                               [q["query"] for q in queries], depth)
@@ -76,10 +79,11 @@ if __name__ == "__main__":
     ap.add_argument("--limit", type=int, help="stop before this question number")
     ap.add_argument("--start", type=int, default=0, help="skip this many questions")
     ap.add_argument("--depth", type=int, default=5)
+    ap.add_argument("--pipelines", nargs="+", help="pool only these; default: all in the run")
     a = ap.parse_args()
     if a.command == "import":
         import_labels()
     elif not a.run:
         ap.error("pool needs --run")
     else:
-        pool(a.run, a.limit, a.depth, a.start)
+        pool(a.run, a.limit, a.depth, a.start, a.pipelines)

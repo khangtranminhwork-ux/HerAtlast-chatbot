@@ -76,6 +76,29 @@ pipelines comes from inconsistent labels.
       python label.py import
       python test.py --run run_N --eval data/eval/qrels_test.jsonl    # -> results/run_N_test/
 
+## Parameter sweeps
+`sweep.py` builds one pipeline per value of a single parameter, named like
+`dense_rerank__rerank-candidates-15`, and leaves the base pipeline untouched.
+
+    python sweep.py build --run run_5 --base dense_rerank --param rerank.candidates --values 15 30 60
+    python label.py pool --run run_5 --limit 150 --pipelines <names printed by build>
+    python judge.py --confirm-data-sharing
+    python label.py import
+    python sweep.py score --run run_5 --base dense_rerank --param rerank.candidates --values 15 30 60
+
+`score` prints quality against latency and saves `results/<run>/sweep_*.csv`.
+
+| Sweep | --base and --param | Cost |
+|---|---|---|
+| reranker candidates | dense_rerank, rerank.candidates | reuses the index |
+| BM25 | bm25, bm25.k1 or bm25.b | reuses the index |
+| chunk size | dense, chunker.size | new index, many passages to judge |
+| embedding model | dense, dense.model | new index |
+
+Sweep on the tuning set only. The best of many values looks better than it is, so confirm the
+final choice once on the test set. Only the swept family is re-tested by `score`; run
+`test.py --run run_N` before comparing with other pipelines.
+
 ## Pipelines
 | Name | What it does | Source |
 |---|---|---|
@@ -110,7 +133,7 @@ is not comparable. Override with the LLM_DEVICE environment variable (cpu or cud
     results/<run>/             summary.csv + <pipeline>/{metrics, raw, config, cost}
     run.py                     engine: build(), load(), retrieve()
     create_artifacts.py  prepare_data.py  label.py  spotcheck.py
-    judge.py  diagnose.py
+    judge.py  diagnose.py  sweep.py
     test.py  metrics.py  rescore.py  compare.py  visualization.py
 
 ## Runtime and complexity

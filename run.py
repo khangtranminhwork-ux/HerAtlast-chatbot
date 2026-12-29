@@ -7,9 +7,12 @@ from pipelines.techniques.common.io import (ARTIFACTS, corpus_fingerprint, diges
                                             write_jsonl)
 from pipelines.techniques.common.profiling import folder_bytes, hardware, timed
 from pipelines.techniques.common import llm
-from pipelines.techniques.data_processing import chunkers, late_chunking
+from pipelines.techniques.data_processing import chunkers, late_chunking, structured_chunker
 from pipelines.techniques.registry import RETRIEVERS
 from pipelines.techniques.retrieval import rankers, retrievers
+
+CHUNKERS = {"fixed": chunkers.fixed, "section": chunkers.section,
+            "structured": structured_chunker.structured}
 
 def free_models():
     """Release cached models so one pipeline's do not crowd out the next on a small GPU."""
@@ -31,7 +34,7 @@ def build(run_name, spec):
     if not chunk_file.exists():
         cost = {}
         with timed(cost, "seconds"):
-            chunks = getattr(chunkers, name)(**params)
+            chunks = CHUNKERS[name](**params)
         if not chunks:
             raise SystemExit("No chunks: put .txt files in data/raw/corpus/")
         write_jsonl(chunk_file, chunks)

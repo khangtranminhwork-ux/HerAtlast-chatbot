@@ -14,7 +14,7 @@ if sys.argv[1] == "make":
     sample = []
     for label in "01":
         group = [r for r in rows if r["relevant"].strip() == label]
-        sample += random.sample(group, min(20, len(group)))
+        sample += random.sample(group, min(50, len(group)))
     random.shuffle(sample)
     with open(path, "w", encoding="utf-8-sig", newline="") as f:
         w = csv.DictWriter(f, rows[0].keys())
@@ -30,3 +30,5 @@ else:
         group = [r for r in mine if truth[key(r)] == label]
         same = sum(r["relevant"].strip() == label for r in group)
         print(f"LLM said {label}: you agree on {same}/{len(group)}")
+
+

@@ -3,6 +3,7 @@
 Re-testing a pipeline overwrites its results; other pipelines in the run are kept.
 """
 import argparse, csv, math, statistics
+from pathlib import Path
 import run
 from metrics import score_query
 from pipelines.techniques.common.profiling import COMPLEXITY, hardware, timed
@@ -32,7 +33,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--run", required=True)
     ap.add_argument("--pipelines", nargs="+", help="default: all built in the run")
-    ap.add_argument("--eval", default="data/eval/qrels.jsonl")
+    ap.add_argument("--eval", default="data/eval/qrels_tune.jsonl")
     ap.add_argument("--k", nargs="+", type=int, default=[1, 3, 5, 10])
     args = ap.parse_args()
 
@@ -43,6 +44,9 @@ def main():
     if not examples:
         raise SystemExit("No labelled queries in the eval file.")
     eval_id = digest(examples, args.k)
+    # Tuning results go to results/<run>/; any other eval file gets its own folder.
+    stem = Path(args.eval).stem.replace("qrels_", "")
+    out_run = args.run if stem in ("tune", "qrels") else f"{args.run}_{stem}"
     docs = {nfc(p.stem).replace("_", " ") for p in corpus_files()}
     missing = sorted({s["doc"] for e in examples for s in e["relevant"]} - docs)
     if missing:
@@ -82,7 +86,7 @@ def main():
                     artifact_mb=round(sum(c["bytes"] for c in costs.values()) / 1e6, 3),
                     n_chunks=costs[entry["built"]["chunks"]]["n_chunks"],
                     load_s=round(load_time["seconds"], 3), n_queries=len(raw), eval_id=eval_id)
-        out = RESULTS / args.run / name
+        out = RESULTS / out_run / name
         write_jsonl(out / "raw.jsonl", raw)
         write_json(out / "metrics.json", mean)
         write_json(out / "config.json", entry["spec"])
@@ -90,7 +94,7 @@ def main():
             "build_steps": costs, "query_hardware": hardware(),
             "complexity": profile(name, entry["spec"], entry["built"])})
         print(name, {k: v for k, v in mean.items() if k.startswith(("recall", "mrr", "judged@5", "latency", "build_s"))})
-    summarise(RESULTS / args.run)
+    summarise(RESULTS / out_run)
 
 if __name__ == "__main__":
     main()

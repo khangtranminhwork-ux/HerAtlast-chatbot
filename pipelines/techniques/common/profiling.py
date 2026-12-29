@@ -8,6 +8,7 @@ from contextlib import contextmanager
 COMPLEXITY = {
     "fixed":         {"build": "O(T)"},
     "section":       {"build": "O(T)"},
+    "structured":    {"build": "O(T)"},
     "bm25":          {"build": "O(N*L)", "query": "O(N*q + N log N)", "space": "O(N*L)"},
     "dense":         {"build": "N encoder passes", "query": "1 encoder pass + O(N*d + N log N)",
                       "space": "O(N*d)"},

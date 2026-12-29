@@ -8,6 +8,7 @@ import run
 from pipelines.techniques.common.io import ARTIFACTS, DATA, read_json, read_jsonl, write_jsonl
 
 POOL = DATA / "eval" / "pool.csv"
+TUNE_QUESTIONS = 150
 COLS = ["id", "query", "reference_answer", "doc", "start", "end", "text", "relevant"]
 
 def read_pool():
@@ -19,11 +20,11 @@ def read_pool():
         f.seek(0)
         return list(csv.DictReader(f, delimiter=delimiter))
 
-def pool(run_name, limit, depth):
+def pool(run_name, limit, depth, start=0):
     manifest = read_json(ARTIFACTS / run_name / "manifest.json")
     if not manifest:
         raise SystemExit(f"No such run: {run_name}")
-    queries = read_jsonl(DATA / "eval" / "queries.jsonl")[:limit]
+    queries = read_jsonl(DATA / "eval" / "queries.jsonl")[start:limit]
     rows = read_pool()  # keep labels already entered
     seen = {(r["id"], r["doc"], int(r["start"]), int(r["end"])) for r in rows}
     for entry in manifest.values():
@@ -59,13 +60,21 @@ def import_labels():
     out = [{"id": e["id"], "query": e["query"], "relevant": spans(e["1"]),
             "irrelevant": spans(e["0"])} for e in by_id.values()]
     write_jsonl(DATA / "eval" / "qrels.jsonl", out)
+    # The first TUNE_QUESTIONS are for improving pipelines; the rest are the final test.
+    order = [q["id"] for q in read_jsonl(DATA / "eval" / "queries.jsonl")]
+    tune = set(order[:TUNE_QUESTIONS])
+    for name, part in (("tune", [e for e in out if e["id"] in tune]),
+                       ("test", [e for e in out if e["id"] not in tune])):
+        write_jsonl(DATA / "eval" / f"qrels_{name}.jsonl", part)
+        print(f"  {name}: {sum(bool(e['relevant']) for e in part)} answerable of {len(part)}")
     print(f"{len(out)} queries labelled, {sum(not e['relevant'] for e in out)} with no answer in pool")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("command", choices=["pool", "import"])
     ap.add_argument("--run")
-    ap.add_argument("--limit", type=int)
+    ap.add_argument("--limit", type=int, help="stop before this question number")
+    ap.add_argument("--start", type=int, default=0, help="skip this many questions")
     ap.add_argument("--depth", type=int, default=5)
     a = ap.parse_args()
     if a.command == "import":
@@ -73,4 +82,4 @@ if __name__ == "__main__":
     elif not a.run:
         ap.error("pool needs --run")
     else:
-        pool(a.run, a.limit, a.depth)
+        pool(a.run, a.limit, a.depth, a.start)

@@ -13,7 +13,7 @@ from test import summarise
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--run", required=True)
-    ap.add_argument("--eval", default="data/eval/qrels.jsonl")
+    ap.add_argument("--eval", default="data/eval/qrels_tune.jsonl")
     ap.add_argument("--k", nargs="+", type=int, default=[1, 3, 5, 10])
     args = ap.parse_args()
     examples = [e for e in read_jsonl(args.eval) if e["relevant"]]
